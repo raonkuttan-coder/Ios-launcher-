@@ -1,0 +1,41 @@
+
+name: Build iDroid APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'iDroidLauncher-AndroidStudio.zip'
+      - '.github/workflows/build-idroid.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unpack project
+        run: |
+          mkdir source
+          unzip -q iDroidLauncher-AndroidStudio.zip -d source
+
+      - name: Build APK
+        run: gradle -p source/iDroidLauncher assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iDroid-APK
+          path: source/iDroidLauncher/app/build/outputs/apk/debug/app-debug.apk
